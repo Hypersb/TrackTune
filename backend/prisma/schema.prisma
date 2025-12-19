@@ -1,0 +1,158 @@
+// Prisma schema for TrackTune
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id              String   @id @default(uuid())
+  spotifyUserId   String   @unique @map("spotify_user_id")
+  displayName     String?  @map("display_name")
+  email           String?
+  profileImageUrl String?  @map("profile_image_url")
+  country         String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  spotifyTokens   SpotifyToken[]
+  listeningHistory ListeningHistory[]
+  dailyStats      UserDailyStats[]
+  recommendations Recommendation[]
+  insights        Insight[]
+
+  @@map("users")
+}
+
+model SpotifyToken {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  accessToken  String   @map("access_token")
+  refreshToken String   @map("refresh_token")
+  expiresAt    DateTime @map("expires_at")
+  scope        String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("spotify_tokens")
+}
+
+model ListeningHistory {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  trackId     String   @map("track_id")
+  playedAt    DateTime @map("played_at")
+  durationMs  Int?     @map("duration_ms")
+  contextType String?  @map("context_type")
+  contextUri  String?  @map("context_uri")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track Track? @relation(fields: [trackId], references: [id])
+
+  @@index([userId, playedAt])
+  @@index([trackId])
+  @@map("listening_history")
+}
+
+model Track {
+  id                String    @id @map("track_id")
+  trackName         String    @map("track_name")
+  artistId          String?   @map("artist_id")
+  artistName        String?   @map("artist_name")
+  albumId           String?   @map("album_id")
+  albumName         String?   @map("album_name")
+  durationMs        Int?      @map("duration_ms")
+  popularity        Int?
+  previewUrl        String?   @map("preview_url")
+  releaseDate       DateTime? @map("release_date")
+  
+  // Audio Features
+  acousticness      Float?
+  danceability      Float?
+  energy            Float?
+  instrumentalness  Float?
+  key               Int?
+  liveness          Float?
+  loudness          Float?
+  mode              Int?
+  speechiness       Float?
+  tempo             Float?
+  timeSignature     Int?      @map("time_signature")
+  valence           Float?
+  
+  genres            String?
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  listeningHistory ListeningHistory[]
+
+  @@map("tracks")
+}
+
+model Artist {
+  id         String   @id @map("artist_id")
+  artistName String   @map("artist_name")
+  genres     String?
+  popularity Int?
+  imageUrl   String?  @map("image_url")
+  followers  Int?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("artists")
+}
+
+model UserDailyStats {
+  id                   String   @id @default(uuid())
+  userId               String   @map("user_id")
+  date                 DateTime
+  totalListeningTimeMs BigInt   @map("total_listening_time_ms")
+  uniqueTracksCount    Int      @map("unique_tracks_count")
+  uniqueArtistsCount   Int      @map("unique_artists_count")
+  topGenre             String?  @map("top_genre")
+  avgEnergy            Float?   @map("avg_energy")
+  avgValence           Float?   @map("avg_valence")
+  avgDanceability      Float?   @map("avg_danceability")
+  createdAt            DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@map("user_daily_stats")
+}
+
+model Recommendation {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  trackId     String   @map("track_id")
+  score       Float
+  reason      String?
+  generatedAt DateTime @default(now()) @map("generated_at")
+  clicked     Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, generatedAt])
+  @@map("recommendations")
+}
+
+model Insight {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  insightType String   @map("insight_type")
+  title       String
+  description String
+  metadata    String?
+  generatedAt DateTime @default(now()) @map("generated_at")
+  viewed      Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("insights")
+}
