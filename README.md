@@ -314,7 +314,8 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📧 Contact
 
-Name - Subhanjan Bikram K C
+BY - Subhanjan Bikram K C
+EMAIL - business.sbkc@gmail.com
 ---
 
 <div align="center">
